@@ -141,8 +141,10 @@ void discord_voice_client::voice_courier_loop(discord_voice_client& client, cour
 						/*
 						 * Lost a packet with sequence number "seq",
 						 * But Opus decoder might be able to guess something.
+						 * For packet loss concealment the frame size must be exactly
+						 * the duration of the missing audio: one 20 ms packet.
 						 */
-						if (int lost_packet_samples = opus_decode(d.decoder.get(), nullptr, 0, flush_data_pcm, 5760, 0);
+						if (int lost_packet_samples = opus_decode(d.decoder.get(), nullptr, 0, flush_data_pcm, opus_sample_rate_hz / 50, 0);
 							lost_packet_samples >= 0) {
 							/*
 							 * Since this sample comes from a lost packet,
