@@ -532,6 +532,9 @@ void discord_voice_client::ready_for_transition(const std::string &data) {
 	if (!mls_state->done_ready) {
 		mls_state->done_ready = true;
 
+		/* As in the non-DAVE path: needed to start voice receiving and make sure that the start of sending isn't cut off */
+		send_silence(20);
+
 		if (!creator->on_voice_ready.empty()) {
 			voice_ready_t rdy(owner, 0, data);
 			rdy.voice_client = this;
