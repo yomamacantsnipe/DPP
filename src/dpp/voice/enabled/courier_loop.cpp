@@ -315,6 +315,14 @@ void discord_voice_client::voice_courier_loop(discord_voice_client& client, cour
 								if (enc_len > 0) {
 									opus_packet = decrypted_dave_frame.data();
 									opus_packet_len = enc_len;
+								} else if (opus_packet_len >= 2 && opus_packet[opus_packet_len - 1] == 0xFA && opus_packet[opus_packet_len - 2] == 0xFA) {
+									/*
+									 * Still DAVE-encrypted (it ends in the DAVE magic marker) and it
+									 * could not be decrypted: Opus would decode it to noise. Frames
+									 * without the marker are not DAVE frames and are decoded as is.
+									 */
+									d.parked_payloads.pop();
+									continue;
 								}
 							}
 						}
