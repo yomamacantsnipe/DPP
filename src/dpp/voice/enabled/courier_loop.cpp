@@ -254,6 +254,28 @@ void discord_voice_client::voice_courier_loop(discord_voice_client& client, cour
 							opus_packet_len -= ext_len;
 						}
 
+						/*
+						 * Strip RTP padding (RFC 3550 section 5.1): with the P bit set, the last
+						 * octet of the payload is the number of padding octets, itself included.
+						 */
+						if ((buffer[0] >> 5) & 0b0001) {
+							const uint8_t padding_len = opus_packet_len > 0 ? opus_packet[opus_packet_len - 1] : 0;
+							if (padding_len == 0 || padding_len > opus_packet_len) {
+								/*
+								 * Invalid Discord RTP payload. Consume it and move on to the
+								 * next parked payload, like the pop at the end of this iteration.
+								 */
+								d.parked_payloads.pop();
+								continue;
+							}
+							opus_packet_len -= padding_len;
+							if (opus_packet_len == 0) {
+								/* Padding only, no audio */
+								d.parked_payloads.pop();
+								continue;
+							}
+						}
+
 						/**
 						 * If DAVE is enabled, use the user's ratchet to decrypt the OPUS audio data
 						 */
