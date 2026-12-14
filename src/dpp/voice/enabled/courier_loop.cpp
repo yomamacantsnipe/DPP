@@ -243,8 +243,12 @@ void discord_voice_client::voice_courier_loop(discord_voice_client& client, cour
 							 */
 							total_header_len,
 							nonce, vr.voice_client->secret_key.data()) != 0) {
-							/* Invalid Discord RTP payload. */
-							return;
+							/*
+							 * Invalid Discord RTP payload. Consume it and move on to the
+							 * next parked payload, like the pop at the end of this iteration.
+							 */
+							d.parked_payloads.pop();
+							continue;
 						}
 
 						uint8_t *opus_packet = decrypted;
