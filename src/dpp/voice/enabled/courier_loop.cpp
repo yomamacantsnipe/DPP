@@ -33,6 +33,11 @@
 
 namespace dpp {
 
+/**
+ * @brief The most consecutive lost packets to conceal; a longer gap resynchronises instead.
+ */
+constexpr uint16_t max_concealed_packets = 5;
+
 void discord_voice_client::voice_courier_loop(discord_voice_client& client, courier_shared_state_t& shared_state) {
 	utility::set_thread_name(std::string("vcourier/") + std::to_string(client.server_id));
 
@@ -138,6 +143,15 @@ void discord_voice_client::voice_courier_loop(discord_voice_client& client, cour
 
 				for (rtp_seq_t seq = d.min_seq; !d.parked_payloads.empty(); ++seq) {
 					if (d.parked_payloads.top().seq != seq) {
+						if (static_cast<rtp_seq_t>(d.parked_payloads.top().seq - seq) > max_concealed_packets) {
+							/*
+							 * Too long a gap to conceal, or the next packet is older than "seq"
+							 * (reordered, late, or the 16-bit sequence number wrapped), which would
+							 * otherwise conceal up to 65535 packets: resynchronise on it instead.
+							 */
+							seq = static_cast<rtp_seq_t>(d.parked_payloads.top().seq - 1);
+							continue;
+						}
 						/*
 						 * Lost a packet with sequence number "seq",
 						 * But Opus decoder might be able to guess something.
