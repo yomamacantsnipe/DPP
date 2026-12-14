@@ -650,6 +650,14 @@ class DPP_EXPORT discord_voice_client : public websocket_client
 	void read_ready();
 
 	/**
+	 * @brief Handle one datagram read from the UDP socket by read_ready():
+	 * parse its RTP header and queue it for the voice courier thread.
+	 * @param buffer the datagram
+	 * @param packet_size its size in bytes
+	 */
+	void handle_udp_packet(uint8_t* buffer, int packet_size);
+
+	/**
 	 * @brief Send data to the UDP socket, using the buffer.
 	 * 
 	 * @param packet packet data

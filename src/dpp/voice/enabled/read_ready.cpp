@@ -35,9 +35,22 @@ namespace dpp {
 
 void discord_voice_client::read_ready()
 {
+	/*
+	 * The socket engine may be edge-triggered (the epoll engine uses EPOLLET), so one
+	 * notification can stand for several queued datagrams. Read until the socket is empty:
+	 * a datagram left behind is only read on a later notification, so receive falls further
+	 * behind every time, and once the socket's receive buffer is full the kernel drops new
+	 * datagrams without notifying us again, which stops receive for good.
+	 */
 	uint8_t buffer[65535];
-	int packet_size = this->udp_recv(reinterpret_cast<char*>(buffer), sizeof(buffer));
+	int packet_size;
+	while ((packet_size = this->udp_recv(reinterpret_cast<char*>(buffer), sizeof(buffer))) >= 0) {
+		handle_udp_packet(buffer, packet_size);
+	}
+}
 
+void discord_voice_client::handle_udp_packet(uint8_t* buffer, int packet_size)
+{
 	bool receive_handler_is_empty = creator->on_voice_receive.empty() && creator->on_voice_receive_combined.empty();
 	if (packet_size <= 0 || receive_handler_is_empty) {
 		/* Nothing to do */
